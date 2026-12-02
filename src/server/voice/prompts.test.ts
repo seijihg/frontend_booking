@@ -25,6 +25,12 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("ALWAYS ask for phone number first");
   });
 
+  it("includes the act-don't-announce rule and still substitutes placeholders", () => {
+    expect(prompt).toContain("ACT, DON'T ANNOUNCE");
+    expect(prompt).toContain("Salon: Test Salon (ID: 7)");
+    expect(prompt).not.toMatch(/{(current_datetime|salon_name|salon_id|user_name)}/);
+  });
+
   it("does not re-expand placeholders inside injected values", () => {
     const p = buildSystemPrompt({
       currentDateTime: "x",

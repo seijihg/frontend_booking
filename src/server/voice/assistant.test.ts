@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UserDto } from "@/server/services/users";
 import {
+  looksLikeStall,
   MAX_TOOL_CALL_ROUNDS,
   runAssistant,
+  STALL_NUDGE,
   type ChatMessage,
   type ChatProvider,
   type ToolCall,
@@ -201,3 +203,74 @@ describe("runAssistant", () => {
     await expect(run(provider)).rejects.toThrow("API error");
   });
 });
+
+describe("stall nudge", () => {
+  const stalled = "I'll first look up the customer using the phone number you provided. Please give me a moment.";
+
+  it("nudges once, then continues with the tool call", async () => {
+    const { provider, complete, seen } = fakeProvider([
+      text(stalled),
+      call("c1", "lookup_customer", { phone_number: "+447700900123" }),
+      text("Found Ellie Smith."),
+    ]);
+    const out = await run(provider, "Book Sarah");
+    expect(complete).toHaveBeenCalledTimes(3);
+    expect(seen[1].slice(-2)).toEqual([
+      { role: "assistant", content: stalled },
+      { role: "system", content: STALL_NUDGE },
+    ]);
+    expect(out.reply).toBe("Found Ellie Smith.");
+    expect(out.history).toEqual([
+      { role: "user", content: "Book Sarah" },
+      { role: "assistant", content: "Found Ellie Smith." },
+    ]);
+  });
+
+  it("does not nudge a second time", async () => {
+    const { provider, complete } = fakeProvider([text(stalled), text("Please hold on."), text("x")]);
+    const out = await run(provider);
+    expect(complete).toHaveBeenCalledTimes(2);
+    expect(out.reply).toBe("Please hold on.");
+  });
+
+  it("does not nudge a genuine question", async () => {
+    const { provider, complete } = fakeProvider([text("What is the customer's phone number?")]);
+    const out = await run(provider);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(out.reply).toBe("What is the customer's phone number?");
+  });
+
+  it("still terminates within the round limit when stalling on the last round", async () => {
+    const replies: Reply[] = [];
+    for (let i = 0; i < MAX_TOOL_CALL_ROUNDS - 1; i++) {
+      replies.push(call("c" + i, "lookup_customer", { phone_number: "+447700900123" }));
+    }
+    replies.push(text(stalled));
+    const { provider, complete } = fakeProvider(replies);
+    const out = await run(provider);
+    expect(complete).toHaveBeenCalledTimes(MAX_TOOL_CALL_ROUNDS);
+    expect(out.reply.toLowerCase()).toContain("try again");
+  });
+
+  it("nudge round counts toward the limit when stalling early", async () => {
+    const { provider, complete } = fakeProvider([text(stalled), call("l", "lookup_customer", { phone_number: "+447700900123" })]);
+    await run(provider);
+    expect(complete).toHaveBeenCalledTimes(MAX_TOOL_CALL_ROUNDS);
+  });
+});
+
+describe("looksLikeStall", () => {
+  it.each([
+    [stalledA(), true],
+    ["Please hold on. I need to look up the customer first. What is the full phone number in E.164 format?", false],
+    ["Please give me a moment.", true],
+    ["How can I help?", false],
+    ["Booked for 9:00 in column 1.", false],
+  ])("%s -> %s", (content, expected) => {
+    expect(looksLikeStall(content)).toBe(expected);
+  });
+});
+
+function stalledA() {
+  return "I'll first look up the customer using the phone number you provided. Please give me a moment.";
+}
