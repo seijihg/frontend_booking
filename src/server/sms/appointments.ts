@@ -24,10 +24,18 @@ export async function sendAppointmentConfirmation(appointmentId: number): Promis
   }
 }
 
+/** Safe for `after()`: never throws. Past appointments are deleted silently. */
 export async function sendAppointmentCancellation(
-  snapshot: DeletedAppointmentSnapshot
+  snapshot: DeletedAppointmentSnapshot,
+  now: number = Date.now()
 ): Promise<void> {
   try {
+    if (new Date(snapshot.dto.appointment_time).getTime() < now) {
+      console.info("[sms] skipped (appointment already in the past)", {
+        appointmentId: snapshot.dto.id,
+      });
+      return;
+    }
     if (!snapshot.customerPhone) {
       console.info("[sms] skipped (customer has no phone number)", {
         appointmentId: snapshot.dto.id,
