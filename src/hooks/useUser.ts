@@ -1,5 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateUser, UpdateUserRequest } from "@/api/userApiClient";
+import {
+  removeAvatar,
+  updateUser,
+  UpdateUserRequest,
+  uploadAvatar,
+} from "@/api/userApiClient";
 import { useUserStore } from "@/stores/userStore";
 
 // Query keys for user
@@ -24,6 +29,34 @@ export function useUpdateUser(userId: number) {
     },
     onError: (error) => {
       console.error("Error updating user:", error);
+    },
+  });
+}
+
+// Hook to upload a profile photo
+export function useUploadAvatar(userId: number) {
+  const queryClient = useQueryClient();
+  const { setUser } = useUserStore();
+
+  return useMutation({
+    mutationFn: (file: File) => uploadAvatar(userId, file),
+    onSuccess: (updatedUser) => {
+      setUser(updatedUser);
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
+    },
+  });
+}
+
+// Hook to remove the profile photo
+export function useRemoveAvatar(userId: number) {
+  const queryClient = useQueryClient();
+  const { setUser } = useUserStore();
+
+  return useMutation({
+    mutationFn: () => removeAvatar(userId),
+    onSuccess: (updatedUser) => {
+      setUser(updatedUser);
+      queryClient.invalidateQueries({ queryKey: userKeys.all });
     },
   });
 }

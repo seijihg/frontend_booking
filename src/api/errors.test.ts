@@ -28,6 +28,12 @@ describe("formatApiErrorBody", () => {
       formatApiErrorBody(400, { appointment_time: ["The appointment time cannot be in the past."] }, FB)
     ).toBe("Appointment time: The appointment time cannot be in the past.");
   });
+  it("labels the avatar field as Photo", () => {
+    expect(
+      formatApiErrorBody(400, { avatar: ["File too large. Max size is 1 MB."] }, "x")
+    ).toBe("Photo: File too large. Max size is 1 MB.");
+  });
+
   it("omits the prefix for non_field_errors", () => {
     expect(formatApiErrorBody(400, { non_field_errors: ["Nope."] }, FB)).toBe("Nope.");
   });

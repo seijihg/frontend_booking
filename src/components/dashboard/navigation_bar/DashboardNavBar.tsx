@@ -1,21 +1,15 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Disclosure, Menu, Transition } from "@headlessui/react";
 import { Bars3Icon, BellIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import Image from "next/image";
 
 import { API_BASE } from "@/api/base";
 import { useUserStore } from "@/stores/userStore";
-
-const temp = {
-  name: "Tom Cook",
-  email: "tom@NavBar.com",
-  imageUrl:
-    "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
-};
+import AvatarUploadDialog from "@/components/dashboard/navigation_bar/AvatarUploadDialog";
+import UserAvatar from "@/components/dashboard/navigation_bar/UserAvatar";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", requiresStaffOrOwner: false },
@@ -31,6 +25,7 @@ export default function DashboardNavBar() {
   const { user, clearUser } = useUserStore();
   const pathname = usePathname();
   const router = useRouter();
+  const [isAvatarDialogOpen, setIsAvatarDialogOpen] = useState(false);
 
   // Filter navigation items based on user role
   const visibleNavigation = navigation.filter(
@@ -125,13 +120,7 @@ export default function DashboardNavBar() {
                     <div>
                       <Menu.Button className="flex rounded-full bg-gray-800 text-sm focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-gray-800">
                         <span className="sr-only">Open user menu</span>
-                        <Image
-                          className="h-8 w-8 rounded-full"
-                          src={temp.imageUrl}
-                          alt="User avatar"
-                          width={32}
-                          height={32}
-                        />
+                        <UserAvatar user={user} size={32} />
                       </Menu.Button>
                     </div>
                     <Transition
@@ -144,6 +133,19 @@ export default function DashboardNavBar() {
                       leaveTo="transform opacity-0 scale-95"
                     >
                       <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+                        <Menu.Item>
+                          {({ active }) => (
+                            <button
+                              onClick={() => setIsAvatarDialogOpen(true)}
+                              className={classNames(
+                                active ? "bg-gray-100" : "",
+                                "block w-full text-left px-4 py-2 text-sm text-gray-700"
+                              )}
+                            >
+                              Change photo
+                            </button>
+                          )}
+                        </Menu.Item>
                         <Menu.Item>
                           {({ active }) => (
                             <button
@@ -190,13 +192,14 @@ export default function DashboardNavBar() {
             <div className="border-t border-gray-700 pb-3 pt-4">
               <div className="flex items-center px-5 sm:px-6">
                 <div className="flex-shrink-0">
-                  <Image
-                    className="h-10 w-10 rounded-full"
-                    src={temp.imageUrl}
-                    alt="User avatar"
-                    width={40}
-                    height={40}
-                  />
+                  <button
+                    type="button"
+                    aria-label="Change photo"
+                    onClick={() => setIsAvatarDialogOpen(true)}
+                    className="flex rounded-full focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-gray-800"
+                  >
+                    <UserAvatar user={user} size={40} />
+                  </button>
                 </div>
                 <div className="ml-3">
                   <div className="text-base font-medium text-white">
@@ -225,6 +228,10 @@ export default function DashboardNavBar() {
               </div>
             </div>
           </Disclosure.Panel>
+          <AvatarUploadDialog
+            open={isAvatarDialogOpen}
+            onClose={() => setIsAvatarDialogOpen(false)}
+          />
         </>
       )}
     </Disclosure>

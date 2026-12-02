@@ -1,4 +1,4 @@
-import { pgTable, bigint, varchar, timestamp, unique, integer, index, foreignKey, check, boolean, text } from "drizzle-orm/pg-core"
+import { pgTable, bigint, varchar, timestamp, unique, integer, index, foreignKey, check, boolean, text, customType } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const salonSalonAddresses = pgTable("salon_salon_addresses", {
@@ -187,3 +187,14 @@ export const customerCustomerSalons = pgTable("customer_customer_salons", {
 		}),
 	unique("customer_customer_salons_customer_id_salon_id_9d5a073a_uniq").on(table.customerId, table.salonId),
 ]);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+	dataType: () => "bytea",
+});
+
+export const userAvatar = pgTable("user_avatar", {
+	userId: bigint("user_id", { mode: "number" }).primaryKey().references(() => userExtendeduser.id, { onDelete: "cascade" }),
+	contentType: varchar("content_type", { length: 64 }).notNull(),
+	data: bytea().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+});

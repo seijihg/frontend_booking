@@ -14,4 +14,5 @@ export interface User {
   is_owner: boolean;
   full_name: string;
   addresses: number[];
+  avatar_url: string | null;
 }

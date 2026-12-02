@@ -39,8 +39,14 @@ describe("toUserDto", () => {
       is_owner: true,
       full_name: "Ada Lovelace",
       addresses: [5],
+      avatar_url: null,
     });
     expect(dto).not.toHaveProperty("password");
+  });
+
+  it("adds a versioned avatar_url when an avatar exists", () => {
+    const dto = toUserDto(row, [], [], "2026-01-02T03:04:05.000Z");
+    expect(dto.avatar_url).toBe("/api/users/1/avatar/?v=1767323045000");
   });
 
   it("converts a non-null last_login", () => {

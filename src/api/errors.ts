@@ -11,6 +11,7 @@ export class ApiClientError extends Error {
 }
 
 const FIELD_LABELS: Record<string, string> = {
+  avatar: "Photo",
   appointment_time: "Appointment time",
   end_time: "End time",
   customer: "Customer",
