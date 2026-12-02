@@ -1,4 +1,5 @@
 import { API_BASE } from "@/api/base";
+import { throwIfNotOk } from "@/api/errors";
 import { AppointmentPayload } from "@/types/appointment";
 
 export const createAppointment = async (data: AppointmentPayload) => {
@@ -11,10 +12,7 @@ export const createAppointment = async (data: AppointmentPayload) => {
     body: JSON.stringify(data),
   });
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Failed to create appointment: ${text}`);
-  }
+  await throwIfNotOk(res, "Failed to create appointment");
 
   return res.json();
 };
@@ -35,9 +33,7 @@ export const getAppointments = async (date?: string) => {
     credentials: "include",
   });
 
-  if (!res.ok) {
-    throw new Error("Failed to fetch appointments");
-  }
+  await throwIfNotOk(res, "Failed to fetch appointments");
 
   return res.json();
 };
@@ -58,10 +54,7 @@ export const updateAppointment = async (
     }
   );
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Failed to update appointment: ${text}`);
-  }
+  await throwIfNotOk(res, "Failed to update appointment");
 
   return res.json();
 };
@@ -79,9 +72,7 @@ export const deleteAppointment = async (appointmentId: number) => {
   );
 
   // Handle errors by triggering the nearest error boundary
-  if (!res.ok) {
-    throw new Error("Failed to delete appointment");
-  }
+  await throwIfNotOk(res, "Failed to delete appointment");
 
   // DELETE returns 204 No Content, so we don't need to parse JSON
   // Just return success

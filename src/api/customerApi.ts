@@ -1,4 +1,5 @@
 import { API_BASE } from "@/api/base";
+import { throwIfNotOk } from "@/api/errors";
 import { Customer, UpdateCustomerRequest } from "@/types/customer";
 
 // Parameters for fetching customers with optional filtering and sorting
@@ -37,10 +38,7 @@ export const getCustomers = async (
     credentials: "include",
   });
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Failed to fetch customers: ${text}`);
-  }
+  await throwIfNotOk(res, "Failed to fetch customers");
 
   return res.json();
 };
@@ -53,9 +51,7 @@ export const getCustomer = async (customerId: number) => {
     }
   );
 
-  if (!res.ok) {
-    throw new Error("Failed to fetch a customer");
-  }
+  await throwIfNotOk(res, "Failed to fetch a customer");
 
   return res.json();
 };
@@ -74,10 +70,7 @@ export const createCustomer = async (data: {
     body: JSON.stringify(data),
   });
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Failed to create customer: ${text}`);
-  }
+  await throwIfNotOk(res, "Failed to create customer");
 
   return res.json();
 };
@@ -99,10 +92,7 @@ export const updateCustomer = async (
     }
   );
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Failed to update customer: ${text}`);
-  }
+  await throwIfNotOk(res, "Failed to update customer");
 
   return res.json();
 };
@@ -120,10 +110,7 @@ export const deleteCustomer = async (customerId: number) => {
     }
   );
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Failed to delete customer: ${text}`);
-  }
+  await throwIfNotOk(res, "Failed to delete customer");
 
   return null; // 204 No Content
 };
