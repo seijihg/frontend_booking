@@ -9,6 +9,12 @@ import { useCustomers, useCreateCustomer } from "@/hooks/useCustomers";
 import { useCreateAppointment } from "@/hooks/useAppointments";
 import { Customer } from "@/types/customer";
 import dayjs from "dayjs";
+import { getErrorMessage } from "@/api/errors";
+import {
+  END_BEFORE_START_ERROR,
+  PAST_ERROR,
+  isInPast,
+} from "@/lib/validation/appointment";
 import Alert from "@/components/common/Alert";
 import CustomerSearchSelect from "@/components/forms/CustomerSearchSelect";
 
@@ -81,7 +87,7 @@ export default function AppointmentForm() {
       showAlert("success", "Created user successfully.");
     } catch (error) {
       console.error("Error creating customer:", error);
-      showAlert("error", "Failed to create a customer.");
+      showAlert("error", getErrorMessage(error, "Failed to create a customer."));
     }
   };
 
@@ -99,6 +105,15 @@ export default function AppointmentForm() {
 
     const appointmentDateTime = `${selectedDate}T${selectedTime}:00Z`;
     const appointmentEndDateTime = `${selectedDate}T${selectedEndTime}:00Z`;
+
+    if (isInPast(appointmentDateTime)) {
+      showAlert("error", PAST_ERROR);
+      return;
+    }
+    if (new Date(appointmentEndDateTime) <= new Date(appointmentDateTime)) {
+      showAlert("error", END_BEFORE_START_ERROR);
+      return;
+    }
 
     const payload = {
       salon: user.salons[0],
@@ -119,7 +134,7 @@ export default function AppointmentForm() {
       }, 2000);
     } catch (error) {
       console.error("Error creating appointment:", error);
-      showAlert("error", "Failed to create appointment");
+      showAlert("error", getErrorMessage(error, "Failed to create appointment."));
     }
   };
 

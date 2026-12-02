@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const PAST_ERROR = "The appointment time cannot be in the past.";
+export const END_BEFORE_START_ERROR =
+  "The end time must be after the start time.";
 export const DATE_ERROR = "Enter a valid date.";
 
 export function isInPast(iso: string, now: number = Date.now()): boolean {
@@ -9,6 +11,10 @@ export function isInPast(iso: string, now: number = Date.now()): boolean {
 
 const isoDateTime = z.string().datetime({ offset: true });
 const futureDateTime = isoDateTime.refine((v) => !isInPast(v), PAST_ERROR);
+function endNotAfterStart(end: string, start: string): boolean {
+  return new Date(end) <= new Date(start);
+}
+
 const idSchema = z.number().int().positive();
 const columnSchema = z.number().int().min(1).max(5);
 
@@ -20,6 +26,10 @@ export const appointmentCreateSchema = z.object({
   end_time: isoDateTime.nullable().optional(),
   comment: z.string().default(""),
   column_id: columnSchema.default(1),
+}).superRefine((val, ctx) => {
+  if (typeof val.end_time === "string" && endNotAfterStart(val.end_time, val.appointment_time)) {
+    ctx.addIssue({ code: "custom", path: ["end_time"], message: END_BEFORE_START_ERROR });
+  }
 });
 
 export const appointmentPatchSchema = z
@@ -32,7 +42,16 @@ export const appointmentPatchSchema = z
     comment: z.string().optional(),
     column_id: columnSchema.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((val, ctx) => {
+    if (
+      typeof val.end_time === "string" &&
+      typeof val.appointment_time === "string" &&
+      endNotAfterStart(val.end_time, val.appointment_time)
+    ) {
+      ctx.addIssue({ code: "custom", path: ["end_time"], message: END_BEFORE_START_ERROR });
+    }
+  });
 
 function isValidDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
