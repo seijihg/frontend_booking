@@ -44,7 +44,9 @@ export function getPool(): Pool {
       connectionString: upgradeNeonSslMode(getEnv().DATABASE_URL),
       max: 5,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 10_000,
+      // Neon suspends an idle free-tier compute; the first connection after that
+      // waits for it to wake, which can exceed 10 s. Routes allow 60 s.
+      connectionTimeoutMillis: 30_000,
     });
     // Neon scales to zero after inactivity and drops idle connections; an
     // unhandled pool error would crash the process instead of reconnecting.
