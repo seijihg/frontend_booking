@@ -31,6 +31,31 @@ export type AssistantResult = {
   createdAppointmentIds: number[];
 };
 
+const STALL_PATTERN = new RegExp(
+  [
+    "give me a moment",
+    "one moment",
+    "just a moment",
+    "hold on",
+    "please wait",
+    "bear with me",
+    "let me (look|check|find|search|see)",
+    "i(?:'|’)ll (look|check|find|search|get|pull|proceed)",
+    "i will (look|check|find|search|get|pull|proceed)",
+    "looking (that |this |it )?up",
+    "checking (now|that|this)",
+  ].join("|"),
+  "i"
+);
+
+/** True for a text-only "I'm on it" reply that announces work instead of calling a tool. */
+export function looksLikeStall(content: string): boolean {
+  return !content.includes("?") && STALL_PATTERN.test(content);
+}
+
+export const STALL_NUDGE =
+  "You replied without calling a tool. Do not describe what you are about to do; call the required tool now, or ask the staff member a concrete question.";
+
 function parseArguments(raw: string): unknown {
   try {
     return JSON.parse(raw);
@@ -61,9 +86,19 @@ export async function runAssistant(params: {
     createdAppointmentIds,
   });
 
+  let nudged = false;
+
   for (let round = 0; round < MAX_TOOL_CALL_ROUNDS; round++) {
     const { content, toolCalls } = await provider.complete(messages, TOOL_DEFINITIONS);
-    if (toolCalls.length === 0) return finish(content || "");
+    if (toolCalls.length === 0) {
+      if (!nudged && looksLikeStall(content || "")) {
+        // One-time backstop: the model announced work without calling a tool.
+        nudged = true;
+        messages.push({ role: "assistant", content }, { role: "system", content: STALL_NUDGE });
+        continue;
+      }
+      return finish(content || "");
+    }
 
     messages.push({
       role: "assistant",
