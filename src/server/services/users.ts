@@ -7,6 +7,8 @@ import {
   userExtendeduserAddresses,
   userExtendeduserSalons,
 } from "@/server/db/schema";
+import { avatarUrl } from "@/lib/avatar";
+import { getAvatarUpdatedAt } from "@/server/services/avatars";
 import type { User } from "@/types/user";
 
 export type UserDto = User;
@@ -27,7 +29,8 @@ const toIso = (value: string): string => new Date(value).toISOString();
 export function toUserDto(
   row: UserRow,
   salonIds: number[],
-  addressIds: number[]
+  addressIds: number[],
+  avatarUpdatedAt: string | null = null
 ): UserDto {
   return {
     id: row.id,
@@ -45,6 +48,7 @@ export function toUserDto(
     is_owner: row.isOwner,
     full_name: row.fullName,
     addresses: addressIds,
+    avatar_url: avatarUrl(row.id, avatarUpdatedAt),
   };
 }
 
@@ -67,11 +71,12 @@ async function listUserAddressIds(userId: number): Promise<number[]> {
 }
 
 async function buildDto(row: UserRow): Promise<UserDto> {
-  const [salonIds, addressIds] = await Promise.all([
+  const [salonIds, addressIds, avatarUpdatedAt] = await Promise.all([
     listUserSalonIds(row.id),
     listUserAddressIds(row.id),
+    getAvatarUpdatedAt(row.id),
   ]);
-  return toUserDto(row, salonIds, addressIds);
+  return toUserDto(row, salonIds, addressIds, avatarUpdatedAt);
 }
 
 /** Internal lookup for login: includes the password hash. Email is matched case-insensitively. */
