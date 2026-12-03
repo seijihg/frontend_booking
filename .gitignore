@@ -60,5 +60,4 @@ sketch
 .backups/
 
 # local-only files
-CLAUDE.md
 .playwright-mcp/
