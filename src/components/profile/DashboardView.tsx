@@ -15,6 +15,7 @@ import { useGetSalon, useUpdateSalon } from "@/hooks/useSalon";
 import { useUpdateUser } from "@/hooks/useUser";
 import { useUserStore } from "@/stores/userStore";
 import Alert from "@/components/common/Alert";
+import SmsMessagesSettings from "@/components/profile/SmsMessagesSettings";
 
 // Predefined reminder time options
 const reminderOptions = [
@@ -650,6 +651,15 @@ export default function DashboardView() {
                           )}
                         </div>
                       )}
+
+                      <div className="mt-6 border-t border-gray-100 pt-4">
+                        <SmsMessagesSettings
+                          salonId={salonId ?? 0}
+                          salon={salon}
+                          canEdit={!!user?.is_owner}
+                          onNotify={setAlertState}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
