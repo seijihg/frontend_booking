@@ -1,6 +1,6 @@
 # Design 04: Editable SMS messages (SMS Reminder Settings)
 
-Status: approved 2026-12-19, in implementation. Scope: let a salon owner edit the text of the three customer SMS messages (confirmation, reminder, cancellation) from the existing **SMS Reminder Settings** section of the dashboard profile page, with placeholders, live preview and reset-to-default. No behaviour changes for salons that never edit a message.
+Status: approved and implemented 2026-12-19 (branch `feat/editable-sms-messages`). Scope: let a salon owner edit the text of the three customer SMS messages (confirmation, reminder, cancellation) from the existing **SMS Reminder Settings** section of the dashboard profile page, with placeholders, live preview and reset-to-default. No behaviour changes for salons that never edit a message.
 
 Related: `02-target-architecture.md` section 7.1 (inline SMS + reminder sweep), section 5.2 (authorization rules), section 6 (HTTP contract).
 
