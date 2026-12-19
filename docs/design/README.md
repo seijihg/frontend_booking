@@ -7,6 +7,7 @@ Design package for removing the separate Django backend and running the booking 
 | [01-current-state-findings.md](./01-current-state-findings.md) | Inventory of both repos: endpoints the UI depends on, data model, hidden side effects (SMS), voice flow, auth mechanics, infrastructure, and findings (security gaps F1-F4, defects D1-D7) |
 | [02-target-architecture.md](./02-target-architecture.md) | Target design: module layout, Drizzle on the existing Postgres schema, SimpleJWT-compatible cookie auth, tenancy rules, HTTP contract, queue-less SMS/reminders, provider-agnostic voice assistant, config, deployment, testing, decision log, open questions |
 | [03-migration-plan.md](./03-migration-plan.md) | Six-phase plan with tasks, exit criteria, risk register, rollback and definition of done (revised 2026-11-27: Django is already off, no strangler proxy) |
+| [04-editable-sms-messages.md](./04-editable-sms-messages.md) | Feature design: owner-editable confirmation, reminder and cancellation SMS texts under SMS Reminder Settings (placeholders, preview, per-salon storage, owner-only routes, send-path wiring, step plan) |
 
 **Headline decisions**
 
