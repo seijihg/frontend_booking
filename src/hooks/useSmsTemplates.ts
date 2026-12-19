@@ -3,6 +3,7 @@ import {
   deleteSmsTemplate,
   getSmsTemplates,
   putSmsTemplate,
+  sendSmsTemplateTest,
 } from "@/api/smsTemplateApi";
 import { salonKeys } from "@/hooks/useSalon";
 import type { SmsTemplateKind } from "@/types/smsTemplate";
@@ -37,5 +38,14 @@ export function useResetSmsTemplate(salonId: number) {
     onSuccess: (data) => {
       queryClient.setQueryData(salonKeys.smsTemplates(salonId), data);
     },
+  });
+}
+
+// Sends the draft to the caller's own phone; nothing to cache.
+export function useSendSmsTemplateTest(salonId: number) {
+  return useMutation({
+    mutationFn: ({ kind, body }: { kind: SmsTemplateKind; body: string }) =>
+      sendSmsTemplateTest(salonId, kind, body),
+    retry: false,
   });
 }

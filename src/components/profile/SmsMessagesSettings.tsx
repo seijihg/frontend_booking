@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
-import { AlertTriangle, Loader2, MessageSquare } from "lucide-react";
+import { AlertTriangle, Loader2, MessageSquare, Send } from "lucide-react";
 import {
   useResetSmsTemplate,
+  useSendSmsTemplateTest,
   useSmsTemplates,
   useUpdateSmsTemplate,
 } from "@/hooks/useSmsTemplates";
@@ -119,6 +120,8 @@ interface EditorProps {
   sampleVars: ReturnType<typeof buildSmsVars>;
   onSave: (body: string) => Promise<void>;
   onReset: () => Promise<void>;
+  onSendTest: (body: string) => Promise<void>;
+  isSendingTest: boolean;
   onCancel: () => void;
   isPending: boolean;
   error: string | null;
@@ -132,6 +135,8 @@ function Editor({
   sampleVars,
   onSave,
   onReset,
+  onSendTest,
+  isSendingTest,
   onCancel,
   isPending,
   error,
@@ -299,6 +304,30 @@ function Editor({
         )}
         <button
           type="button"
+          onClick={() => onSendTest(normalised)}
+          disabled={
+            isPending ||
+            isSendingTest ||
+            !!validationError ||
+            overLimit ||
+            draft.trim() === ""
+          }
+          className="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-white rounded-md border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isSendingTest ? (
+            <>
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              Sending...
+            </>
+          ) : (
+            <>
+              <Send className="h-4 w-4 mr-2" aria-hidden="true" />
+              Send test to my phone
+            </>
+          )}
+        </button>
+        <button
+          type="button"
           onClick={onCancel}
           disabled={isPending}
           className="px-3 py-2 text-sm font-medium text-gray-700 bg-white rounded-md border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
@@ -319,6 +348,7 @@ export default function SmsMessagesSettings({
   const { data, isLoading, isError, refetch } = useSmsTemplates(salonId);
   const updateMutation = useUpdateSmsTemplate(salonId);
   const resetMutation = useResetSmsTemplate(salonId);
+  const testMutation = useSendSmsTemplateTest(salonId);
 
   const [editing, setEditing] = useState<{
     kind: SmsTemplateKind;
@@ -344,7 +374,10 @@ export default function SmsMessagesSettings({
     [salon?.name, salonPhone]
   );
 
-  const isPending = updateMutation.isPending || resetMutation.isPending;
+  const isPending =
+    updateMutation.isPending ||
+    resetMutation.isPending ||
+    testMutation.isPending;
 
   const startEditing = (template: SmsTemplateDto) => {
     if (editing && editing.kind !== template.kind) {
@@ -394,6 +427,35 @@ export default function SmsMessagesSettings({
         err instanceof Error ? err.message : "Failed to reset message.";
       setEditError(message);
       onNotify({ show: true, type: "error", message });
+    }
+  };
+
+  const handleSendTest = async (kind: SmsTemplateKind, body: string) => {
+    try {
+      const result = await testMutation.mutateAsync({ kind, body });
+      if (result.status === "sent") {
+        onNotify({
+          show: true,
+          type: "success",
+          message: `Test message sent to ${result.to}.`,
+        });
+      } else {
+        onNotify({
+          show: true,
+          type: "error",
+          message:
+            result.status === "skipped"
+              ? "SMS is not configured on this server, so no test was sent."
+              : "The SMS provider rejected the test message.",
+        });
+      }
+    } catch (err) {
+      onNotify({
+        show: true,
+        type: "error",
+        message:
+          err instanceof Error ? err.message : "Failed to send test message.",
+      });
     }
   };
 
@@ -490,6 +552,8 @@ export default function SmsMessagesSettings({
                     sampleVars={sampleVars}
                     onSave={(body) => handleSave(kind, body)}
                     onReset={() => handleReset(kind)}
+                    onSendTest={(body) => handleSendTest(kind, body)}
+                    isSendingTest={testMutation.isPending}
                     onCancel={() => {
                       setEditError(null);
                       setEditing(null);

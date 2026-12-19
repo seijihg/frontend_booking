@@ -34,6 +34,7 @@ export function createRateLimiter(
 
 const globalForLimiter = globalThis as unknown as {
   __loginLimiter?: ReturnType<typeof createRateLimiter>;
+  __testSmsLimiter?: ReturnType<typeof createRateLimiter>;
 };
 
 export function loginLimiter() {
@@ -42,6 +43,18 @@ export function loginLimiter() {
     LOGIN_WINDOW_MS
   );
   return globalForLimiter.__loginLimiter;
+}
+
+export const TEST_SMS_LIMIT = 3;
+export const TEST_SMS_WINDOW_MS = 60 * 60_000;
+
+/** SMS template test sends: 3 per user per hour. */
+export function testSmsLimiter() {
+  globalForLimiter.__testSmsLimiter ??= createRateLimiter(
+    TEST_SMS_LIMIT,
+    TEST_SMS_WINDOW_MS
+  );
+  return globalForLimiter.__testSmsLimiter;
 }
 
 export function clientKey(headers: Headers): string {

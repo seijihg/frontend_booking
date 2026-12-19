@@ -21,3 +21,9 @@ export interface SmsTemplatesDto {
   placeholders: SmsPlaceholder[];
   templates: Record<SmsTemplateKind, SmsTemplateDto>;
 }
+
+export interface SmsTestSendResult {
+  status: "sent" | "skipped" | "failed";
+  to: string;
+  text: string;
+}

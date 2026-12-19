@@ -1,8 +1,12 @@
 import { API_BASE } from "@/api/base";
-import type { SmsTemplateKind, SmsTemplatesDto } from "@/types/smsTemplate";
+import type {
+  SmsTemplateKind,
+  SmsTemplatesDto,
+  SmsTestSendResult,
+} from "@/types/smsTemplate";
 
 // DRF-shaped 400s look like { body: ["..."] }; other errors use { detail }.
-async function handleResponse(response: Response): Promise<SmsTemplatesDto> {
+async function handleResponse<T = SmsTemplatesDto>(response: Response): Promise<T> {
   if (!response.ok) {
     const data = await response.json().catch(() => null);
     const bodyErrors: unknown = data?.body;
@@ -54,4 +58,18 @@ export async function deleteSmsTemplate(
     credentials: "include",
   });
   return handleResponse(response);
+}
+
+export async function sendSmsTemplateTest(
+  salonId: number,
+  kind: SmsTemplateKind,
+  body: string
+): Promise<SmsTestSendResult> {
+  const response = await fetch(`${templatesUrl(salonId)}${kind}/test/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ body }),
+  });
+  return handleResponse<SmsTestSendResult>(response);
 }
