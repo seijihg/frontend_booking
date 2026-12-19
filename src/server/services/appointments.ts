@@ -28,12 +28,16 @@ export type DeletedAppointmentSnapshot = {
   customerPhone: string;
   customerName: string;
   salonName: string;
+  salonId: number;
+  salonPhone: string;
 };
 
 export type SmsContext = {
   customerPhone: string;
   customerName: string;
   salonName: string;
+  salonId: number;
+  salonPhone: string;
   appointmentTime: string;
 };
 
@@ -194,6 +198,8 @@ export async function deleteAppointment(
     customerPhone: ctx?.customerPhone ?? "",
     customerName: ctx?.customerName ?? "",
     salonName: ctx?.salonName ?? "",
+    salonId: ctx?.salonId ?? row.salonId,
+    salonPhone: ctx?.salonPhone ?? "",
   };
 }
 
@@ -212,6 +218,8 @@ export async function loadSmsContext(appointmentId: number): Promise<SmsContext 
       customerPhone: customerCustomer.phoneNumber,
       customerName: customerCustomer.fullName,
       salonName: salonSalon.name,
+      salonId: salonSalon.id,
+      salonPhone: salonSalon.phoneNumber,
     })
     .from(appointmentAppointment)
     .innerJoin(customerCustomer, eq(customerCustomer.id, appointmentAppointment.customerId))
