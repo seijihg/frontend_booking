@@ -3,7 +3,10 @@ import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 
 import { getDb } from "@/server/db/client";
 import { appointmentAppointment, salonSalon } from "@/server/db/schema";
+import type { SmsTemplateKind } from "@/lib/sms/defaults";
 import { loadSmsContext, type SmsContext } from "@/server/services/appointments";
+import { loadSalonSmsTemplates } from "@/server/services/smsTemplates";
+import { loadTemplatesOrDefaults } from "./templateSource";
 import { reminderText } from "./templates";
 
 export function reminderDueAt(appointmentTimeIso: string, reminderMinutes: number): Date {
@@ -28,6 +31,7 @@ export interface ReminderRepo {
   /** Clears the stamp so the next sweep retries. */
   release(ids: number[]): Promise<void>;
   loadContext(id: number): Promise<SmsContext | null>;
+  loadTemplates(salonId: number): Promise<Record<SmsTemplateKind, string>>;
 }
 
 export type SweepResult = { claimed: number; sent: number; skipped: number; failed: number };
@@ -42,6 +46,8 @@ export async function runReminderSweep(
 ): Promise<SweepResult> {
   const ids = await repo.claimDue(now);
   const result: SweepResult = { claimed: ids.length, sent: 0, skipped: 0, failed: 0 };
+  // One template load per salon per sweep.
+  const templatesBySalon = new Map<number, Promise<Record<SmsTemplateKind, string>>>();
 
   for (const id of ids) {
     try {
@@ -51,7 +57,13 @@ export async function runReminderSweep(
         result.skipped++;
         continue;
       }
-      const outcome = await send(ctx.customerPhone, reminderText(ctx));
+      let pending = templatesBySalon.get(ctx.salonId);
+      if (!pending) {
+        pending = loadTemplatesOrDefaults(ctx.salonId, repo.loadTemplates);
+        templatesBySalon.set(ctx.salonId, pending);
+      }
+      const templates = await pending;
+      const outcome = await send(ctx.customerPhone, reminderText(ctx, templates.reminder));
       if (outcome === "sent") {
         result.sent++;
       } else if (outcome === "skipped") {
@@ -100,5 +112,6 @@ export function createDrizzleReminderRepo(): ReminderRepo {
         .where(inArray(appointmentAppointment.id, ids));
     },
     loadContext: loadSmsContext,
+    loadTemplates: loadSalonSmsTemplates,
   };
 }

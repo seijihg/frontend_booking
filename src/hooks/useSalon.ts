@@ -16,6 +16,8 @@ export const salonKeys = {
     [...salonKeys.lists(), params] as const,
   details: () => [...salonKeys.all, 'detail'] as const,
   detail: (id: number) => [...salonKeys.details(), id] as const,
+  smsTemplates: (id: number) =>
+    [...salonKeys.detail(id), 'sms-templates'] as const,
 };
 
 // Hook to get a single salon

@@ -7,6 +7,7 @@ import {
 } from "@/server/services/appointments";
 import { sendSms } from "./twilio";
 import { cancellationText, confirmationText } from "./templates";
+import { loadTemplatesOrDefaults } from "./templateSource";
 
 /** Safe for `after()`: never throws. */
 export async function sendAppointmentConfirmation(appointmentId: number): Promise<void> {
@@ -17,7 +18,10 @@ export async function sendAppointmentConfirmation(appointmentId: number): Promis
       console.info("[sms] skipped (customer has no phone number)", { appointmentId });
       return;
     }
-    const result = await sendSms(ctx.customerPhone, confirmationText(ctx));
+    const templates = await loadTemplatesOrDefaults(ctx.salonId);
+    const text = confirmationText(ctx, templates.confirmation);
+    const result = await sendSms(ctx.customerPhone, text);
+    if (result === "skipped") console.info("[sms] skipped, would send", { appointmentId, text });
     if (result === "sent") await markConfirmationSent(appointmentId);
   } catch (err) {
     console.error("[sms] confirmation failed", err);
@@ -42,10 +46,20 @@ export async function sendAppointmentCancellation(
       });
       return;
     }
-    await sendSms(
-      snapshot.customerPhone,
-      cancellationText({ appointmentTime: snapshot.dto.appointment_time })
+    const templates = await loadTemplatesOrDefaults(snapshot.salonId);
+    const text = cancellationText(
+      {
+        customerName: snapshot.customerName,
+        salonName: snapshot.salonName,
+        salonPhone: snapshot.salonPhone,
+        appointmentTime: snapshot.dto.appointment_time,
+      },
+      templates.cancellation
     );
+    const result = await sendSms(snapshot.customerPhone, text);
+    if (result === "skipped") {
+      console.info("[sms] skipped, would send", { appointmentId: snapshot.dto.id, text });
+    }
   } catch (err) {
     console.error("[sms] cancellation failed", err);
   }

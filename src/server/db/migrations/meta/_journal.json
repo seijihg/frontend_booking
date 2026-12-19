@@ -29,6 +29,13 @@
       "when": 1796233407439,
       "tag": "0003_add_user_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797643267696,
+      "tag": "0004_add_salon_sms_template",
+      "breakpoints": true
     }
   ]
 }
